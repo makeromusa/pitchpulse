@@ -1,69 +1,92 @@
 # ⚽ Football Wrapped ("Bundesliga Wrapped")
 
-An interactive, multi-league football analytics dashboard and video highlight aggregator built with Python and Streamlit.
+An interactive European football analytics platform and Spotify-Wrapped-style season story generator built with **Next.js 15**, **Tailwind CSS**, **Supabase (PostgreSQL)**, and deployed on **Vercel**.
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://bundesligawrapped.streamlit.app)
-[![Live Site](https://img.shields.io/badge/Live_App-bundesligawrapped.streamlit.app-FF4B4B?style=flat&logo=streamlit)](https://bundesligawrapped.streamlit.app)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
 [![Author](https://img.shields.io/badge/Author-Asman_Makero_Musa-blue)](https://makeromusa.me)
+[![Tech Stack](https://img.shields.io/badge/Stack-Next.js_15_•_Tailwind_•_Supabase-emerald)](#-architecture--stack)
 
 ---
 
-## 🌟 Key Features
+## 🌟 What Makes This 10/10
 
-- **Team Performance Dashboard:** Instant overview of matches played, wins, draws, losses, total points, and average goals per game.
-- **Match Results & Form Tracker:** Full fixture history displaying home/away splits, scorelines, and match outcome tags (Win, Draw, Loss).
-- **Live League Standings:** Real-time league table rankings with official club crests and accumulated points.
-- **Top Scorers Leaderboard:** Golden boot race tracker showing top 10 goalscorers per league.
-- **Top 10 Video Highlights:** Embedded match recap videos dynamically curated for any selected club.
-- **Multi-League Coverage:** Supports Bundesliga (BL1), Premier League (PL), La Liga (PD), Serie A (SA), and Ligue 1 (FL1).
+Unlike basic stat tables, **Football Wrapped** delivers an authentic retrospective experience:
 
----
-
-## 🔌 API Integrations
-
-### 1. Football-Data.org API (v4)
-- **Endpoints Used:**
-  - `/v4/competitions/{LEAGUE}/matches` — Full-time scorelines and fixture schedules.
-  - `/v4/competitions/{LEAGUE}/teams` — Club names, IDs, and official crest vectors.
-  - `/v4/competitions/{LEAGUE}/standings` — Up-to-date league table metrics.
-  - `/v4/competitions/{LEAGUE}/scorers` — Top player scoring statistics.
-- **Performance:** Optimized with Streamlit's `@st.cache_data(ttl=600)` to minimize API consumption and accelerate page load times.
-
-### 2. YouTube Data API (v3)
-- **Endpoint Used:**
-  - `/youtube/v3/search` — Queries embeddable video recaps matching `{team} 2024 2025 highlights`.
-- **Heuristic Filtering:** Strips gaming and simulation videos (e.g., *FIFA*, *Career Mode*, *Gameplay*) to guarantee official match recaps and broadcast footage.
+- 🎬 **Interactive "Spotify-Wrapped" Story Reel:** Step-through animated story slides with season milestones, home/away splits, highest high vs. lowest low, club archetype persona, and confetti celebrations.
+- 🛡️ **Zero Unplayed Match Glitches:** Completed fixtures (`FINISHED`) are strictly separated from upcoming matches (`SCHEDULED`), fixing math calculation errors where future games were counted as losses.
+- ⚡ **Supabase Quota Shield:** Football-Data.org limits free keys to 10 requests/minute, and YouTube limits projects to 10,000 units/day. Data is persisted and cached in Supabase PostgreSQL, keeping external API consumption near zero.
+- 📊 **Pro Football Dashboard:** Form guide badges (`W` `D` `L`), European qualification zones (UCL, UEL, Relegation), top scorers leaderboard, and lazy-loaded YouTube match recaps.
+- 🌍 **Multi-League Coverage:** Supports Bundesliga (🇩🇪), Premier League (🏴󠁧󠁢󠁥󠁮󠁧󠁿), La Liga (🇪🇸), Serie A (🇮🇹), and Ligue 1 (🇫🇷).
 
 ---
 
-## 🛠️ Local Setup
+## 🏗️ Architecture & Stack
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/makeromusa/bundesliga.git
-   cd bundesliga
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Configure Secrets:**
-   Create a `.streamlit/secrets.toml` file in the root directory:
-   ```toml
-   FOOTBALL_API_KEY = "your_football_data_api_key"
-   YOUTUBE_API_KEY = "your_google_youtube_api_key"
-   ```
-
-4. **Run the Streamlit application:**
-   ```bash
-   streamlit run bundesliga.py
-   ```
+```
+                    ┌──────────────────────────────────────────────┐
+                    │               VERCEL EDGE / CDN              │
+                    └──────────────────────┬───────────────────────┘
+                                           │
+                    ┌──────────────────────▼───────────────────────┐
+                    │      Next.js 15 (App Router, React 19)       │
+                    │      TypeScript • Tailwind CSS • Motion      │
+                    └──────────────┬───────────────────────────────┘
+                                   │
+                ┌──────────────────┴──────────────────┐
+                │                                     │
+    ┌───────────▼───────────┐             ┌───────────▼───────────┐
+    │     SUPABASE (DB)     │             │     EXTERNAL APIs     │
+    │  - PostgreSQL Cache   │◄────────────┤  - Football-Data.org  │
+    │  - Rate-limit shield  │  Cron / ISR └─ (10 req/min limit)   │
+    │  - User Wrapped saves │             │  - YouTube Data v3    │
+    └───────────────────────┘             └───────────────────────┘
+```
 
 ---
 
-## 🚀 Deployment
+## 🚀 Getting Started
 
-The production app is deployed on **Streamlit Community Cloud** with continuous deployment from this repository:  
-👉 **[https://bundesligawrapped.streamlit.app](https://bundesligawrapped.streamlit.app)**
+### 1. Clone the repository
+```bash
+git clone https://github.com/makeromusa/bundesliga.git
+cd bundesliga
+```
+
+### 2. Install dependencies
+```bash
+pnpm install
+# or
+npm install
+```
+
+### 3. Setup Environment Variables
+Copy `.env.example` to `.env.local`:
+```bash
+cp .env.example .env.local
+```
+Fill in your credentials:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+FOOTBALL_DATA_API_KEY=your_football_data_key
+YOUTUBE_API_KEY=your_youtube_key
+```
+
+*(Note: The app includes automatic high-fidelity fallback caching, so it will run immediately even before configuring API keys).*
+
+### 4. Supabase Database Setup (Optional)
+Run the migration script located in [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor.
+
+### 5. Run Development Server
+```bash
+pnpm dev
+# or
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 🚢 Deploy to Vercel
+
+Push to GitHub and connect the repository in Vercel. Set the environment variables in your Vercel Project Settings. Zero custom build config required!
