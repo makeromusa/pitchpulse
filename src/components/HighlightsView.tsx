@@ -50,7 +50,7 @@ export function HighlightsView({ selectedTeam }: HighlightsViewProps) {
 
         <div className="text-[11px] text-neutral-400 flex items-center gap-1.5 bg-neutral-900 px-3 py-1.5 rounded-xl border border-neutral-800 self-start">
           <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Supabase Quota Shield Active</span>
+          <span>Matchday Video Archive</span>
         </div>
       </div>
 
