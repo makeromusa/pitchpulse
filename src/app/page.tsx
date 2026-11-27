@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Header } from "@/components/Header";
+import { Header, AppTab } from "@/components/Header";
 import { DashboardView } from "@/components/DashboardView";
 import { StandingsTable } from "@/components/StandingsTable";
 import { MatchesView } from "@/components/MatchesView";
+import { CompareView } from "@/components/CompareView";
 import { TopScorersView } from "@/components/TopScorersView";
 import { HighlightsView } from "@/components/HighlightsView";
 import { WrappedStoryModal } from "@/components/WrappedStoryModal";
 import { computeTeamWrapped } from "@/lib/wrapped-engine";
 import { LEAGUES, DEFAULT_LEAGUE_CODE } from "@/lib/constants";
 import { Team, Match, StandingRow, Scorer } from "@/types/football";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import { Database, ShieldCheck, Cpu } from "lucide-react";
 
 export default function Home() {
@@ -21,11 +21,11 @@ export default function Home() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [scorers, setScorers] = useState<Scorer[]>([]);
-  const [activeTab, setActiveTab] = useState<"dashboard" | "matches" | "standings" | "scorers" | "highlights">("dashboard");
+  const [dataSource, setDataSource] = useState<string>("loading");
+  const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Fetch league data
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
@@ -38,9 +38,9 @@ export default function Home() {
         setTeams(data.teams || []);
         setMatches(data.matches || []);
         setScorers(data.scorers || []);
+        setDataSource(data.source || "fallback_cache");
 
         if (data.teams && data.teams.length > 0) {
-          // Keep current team if still in league, otherwise pick first
           setSelectedTeam((prev) => {
             const found = data.teams.find((t: Team) => t.id === prev?.id);
             return found || data.teams[0];
@@ -58,7 +58,6 @@ export default function Home() {
     };
   }, [leagueCode]);
 
-  // Compute rich Wrapped statistics
   const wrappedStats = useMemo(() => {
     if (!selectedTeam) return null;
     const leagueInfo = LEAGUES[leagueCode] || { name: "League", code: leagueCode };
@@ -69,7 +68,8 @@ export default function Home() {
       leagueInfo.code,
       matches,
       scorers,
-      standings
+      standings,
+      selectedTeam.shortName
     );
   }, [selectedTeam, leagueCode, matches, scorers, standings]);
 
@@ -78,7 +78,6 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 selection:bg-emerald-500 selection:text-neutral-950 flex flex-col justify-between">
       <div>
-        {/* Navigation Bar */}
         <Header
           currentLeague={leagueCode}
           onLeagueChange={setLeagueCode}
@@ -88,19 +87,22 @@ export default function Home() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onOpenWrapped={() => setIsWrappedOpen(true)}
-          isSupabaseConnected={isSupabaseConfigured}
+          clubTheme={wrappedStats?.theme}
         />
 
-        {/* Main Content Area */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {loading ? (
             <div className="space-y-4">
               <div className="h-44 rounded-3xl bg-neutral-900 animate-pulse border border-neutral-800" />
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-4">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="h-24 rounded-2xl bg-neutral-900 animate-pulse border border-neutral-800" />
+                  <div
+                    key={i}
+                    className="h-24 rounded-2xl bg-neutral-900 animate-pulse border border-neutral-800"
+                  />
                 ))}
               </div>
+              <div className="h-72 rounded-3xl bg-neutral-900 animate-pulse border border-neutral-800" />
             </div>
           ) : (
             <>
@@ -125,6 +127,19 @@ export default function Home() {
                 />
               )}
 
+              {activeTab === "compare" && selectedTeam && wrappedStats && (
+                <CompareView
+                  selectedTeam={selectedTeam}
+                  selectedStats={wrappedStats}
+                  teams={teams}
+                  matches={matches}
+                  standings={standings}
+                  scorers={scorers}
+                  leagueName={currentLeagueInfo.name}
+                  leagueCode={leagueCode}
+                />
+              )}
+
               {activeTab === "scorers" && (
                 <TopScorersView scorers={scorers} leagueName={currentLeagueInfo.name} />
               )}
@@ -137,7 +152,6 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Spotify-Wrapped Story Reel Modal */}
       {wrappedStats && (
         <WrappedStoryModal
           stats={wrappedStats}
@@ -146,15 +160,19 @@ export default function Home() {
         />
       )}
 
-      {/* Footer & Architecture Status */}
       <footer className="border-t border-neutral-800/60 bg-neutral-950/80 mt-12 py-6 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5 text-neutral-300 font-semibold">
-              <Cpu className="w-3.5 h-3.5 text-emerald-400" /> Next.js 15 App Router
+              <Cpu className="w-3.5 h-3.5 text-emerald-400" /> Next.js 16 App Router
             </span>
             <span className="flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5 text-cyan-400" /> Supabase Caching Layer
+              <Database className="w-3.5 h-3.5 text-cyan-400" />
+              {dataSource === "live_api"
+                ? "Live Football-Data API"
+                : dataSource === "supabase_cache"
+                ? "Supabase Cache Active"
+                : "Offline / Demo Dataset"}
             </span>
             <span className="flex items-center gap-1.5 hidden md:flex">
               <ShieldCheck className="w-3.5 h-3.5 text-blue-400" /> Rate-Limit Shield
@@ -172,7 +190,7 @@ export default function Home() {
               Asman Makero Musa
             </a>
             <span className="text-neutral-600"> • </span>
-            <span className="text-neutral-400">Deployed on Vercel</span>
+            <span className="text-neutral-400">Vercel Ready</span>
           </div>
         </div>
       </footer>
