@@ -15,6 +15,7 @@ interface CompareViewProps {
   scorers: Scorer[];
   leagueName: string;
   leagueCode: string;
+  seasonLabel: string;
 }
 
 export function CompareView({
@@ -26,6 +27,7 @@ export function CompareView({
   scorers,
   leagueName,
   leagueCode,
+  seasonLabel,
 }: CompareViewProps) {
   const rivals = useMemo(
     () => teams.filter((t) => t.id !== selectedTeam.id),
@@ -52,9 +54,10 @@ export function CompareView({
       matches,
       scorers,
       standings,
-      rivalTeam.shortName
+      rivalTeam.shortName,
+      seasonLabel
     );
-  }, [rivalTeam, leagueName, leagueCode, matches, scorers, standings]);
+  }, [rivalTeam, leagueName, leagueCode, matches, scorers, standings, seasonLabel]);
 
   const h2hMatches = useMemo(() => {
     if (!rivalTeam) return [];

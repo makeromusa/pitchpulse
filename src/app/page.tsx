@@ -10,11 +10,12 @@ import { TopScorersView } from "@/components/TopScorersView";
 import { HighlightsView } from "@/components/HighlightsView";
 import { WrappedStoryModal } from "@/components/WrappedStoryModal";
 import { computeTeamWrapped } from "@/lib/wrapped-engine";
-import { LEAGUES, DEFAULT_LEAGUE_CODE } from "@/lib/constants";
+import { LEAGUES, DEFAULT_LEAGUE_CODE, DEFAULT_SEASON_YEAR, formatSeasonLabel } from "@/lib/constants";
 import { Team, Match, StandingRow, Scorer } from "@/types/football";
 
 export default function Home() {
   const [leagueCode, setLeagueCode] = useState<string>(DEFAULT_LEAGUE_CODE);
+  const [seasonYear, setSeasonYear] = useState<number>(DEFAULT_SEASON_YEAR);
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -28,7 +29,7 @@ export default function Home() {
     let isMounted = true;
     setLoading(true);
 
-    fetch(`/api/football?league=${leagueCode}`)
+    fetch(`/api/football?league=${leagueCode}&season=${seasonYear}`)
       .then((res) => res.json())
       .then((data) => {
         if (!isMounted) return;
@@ -53,7 +54,9 @@ export default function Home() {
     return () => {
       isMounted = false;
     };
-  }, [leagueCode]);
+  }, [leagueCode, seasonYear]);
+
+  const seasonLabel = formatSeasonLabel(seasonYear);
 
   const wrappedStats = useMemo(() => {
     if (!selectedTeam) return null;
@@ -66,9 +69,10 @@ export default function Home() {
       matches,
       scorers,
       standings,
-      selectedTeam.shortName
+      selectedTeam.shortName,
+      seasonLabel
     );
-  }, [selectedTeam, leagueCode, matches, scorers, standings]);
+  }, [selectedTeam, leagueCode, matches, scorers, standings, seasonLabel]);
 
   const currentLeagueInfo = LEAGUES[leagueCode] || { name: "Football League", code: leagueCode };
 
@@ -78,6 +82,8 @@ export default function Home() {
         <Header
           currentLeague={leagueCode}
           onLeagueChange={setLeagueCode}
+          currentSeason={seasonYear}
+          onSeasonChange={setSeasonYear}
           teams={teams}
           selectedTeam={selectedTeam}
           onTeamChange={setSelectedTeam}
@@ -134,6 +140,7 @@ export default function Home() {
                   scorers={scorers}
                   leagueName={currentLeagueInfo.name}
                   leagueCode={leagueCode}
+                  seasonLabel={seasonLabel}
                 />
               )}
 
@@ -142,7 +149,7 @@ export default function Home() {
               )}
 
               {activeTab === "highlights" && selectedTeam && (
-                <HighlightsView selectedTeam={selectedTeam} />
+                <HighlightsView selectedTeam={selectedTeam} seasonYear={seasonYear} />
               )}
             </>
           )}
@@ -234,7 +241,7 @@ export default function Home() {
           {/* Legal Bar */}
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
             <span>© 2026 PitchPulse. All rights reserved.</span>
-            <span>European Top-Five League Telemetry • Season {wrappedStats?.seasonLabel || "2024 / 2025"}</span>
+            <span>Seasons 2015/16 – 2026/27</span>
           </div>
         </div>
       </footer>

@@ -7,9 +7,10 @@ import { Play, Video, X, Sparkles, AlertCircle } from "lucide-react";
 
 interface HighlightsViewProps {
   selectedTeam: Team;
+  seasonYear: number;
 }
 
-export function HighlightsView({ selectedTeam }: HighlightsViewProps) {
+export function HighlightsView({ selectedTeam, seasonYear }: HighlightsViewProps) {
   const [videos, setVideos] = useState<VideoHighlight[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
@@ -18,7 +19,9 @@ export function HighlightsView({ selectedTeam }: HighlightsViewProps) {
     let isMounted = true;
     setLoading(true);
 
-    fetch(`/api/highlights?team=${encodeURIComponent(selectedTeam.name)}`)
+    fetch(
+      `/api/highlights?team=${encodeURIComponent(selectedTeam.name)}&season=${seasonYear}`
+    )
       .then((res) => res.json())
       .then((data) => {
         if (isMounted) {
@@ -34,7 +37,7 @@ export function HighlightsView({ selectedTeam }: HighlightsViewProps) {
     return () => {
       isMounted = false;
     };
-  }, [selectedTeam.name]);
+  }, [selectedTeam.name, seasonYear]);
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">

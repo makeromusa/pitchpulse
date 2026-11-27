@@ -5,6 +5,10 @@ import { VideoHighlight } from "@/types/football";
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const team = searchParams.get("team") || "FC Bayern München";
+  const seasonParam = Number(searchParams.get("season"));
+  const season =
+    Number.isFinite(seasonParam) && seasonParam >= 2015 && seasonParam <= 2026 ? seasonParam : 2026;
+  const cacheKey = `${team}:${season}`;
   const apiKey = process.env.YOUTUBE_API_KEY;
 
   try {
@@ -13,7 +17,7 @@ export async function GET(request: NextRequest) {
       const { data: cached } = await supabase
         .from("team_highlights")
         .select("*")
-        .eq("team_name", team)
+        .eq("team_name", cacheKey)
         .single();
 
       if (cached && cached.videos && cached.videos.length > 0) {
@@ -26,8 +30,7 @@ export async function GET(request: NextRequest) {
 
     // 2. Fetch from YouTube if API key configured
     if (apiKey) {
-      const currentYear = new Date().getFullYear();
-      const seasonQuery = `${team} ${currentYear - 1} ${currentYear} match highlights official`;
+      const seasonQuery = `${team} ${season} ${season + 1} match highlights official`;
       const url = new URL("https://www.googleapis.com/youtube/v3/search");
       url.searchParams.set("part", "snippet");
       url.searchParams.set("q", seasonQuery);
@@ -58,7 +61,7 @@ export async function GET(request: NextRequest) {
           supabase
             .from("team_highlights")
             .upsert({
-              team_name: team,
+              team_name: cacheKey,
               videos,
               updated_at: new Date().toISOString(),
             })

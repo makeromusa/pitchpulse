@@ -43,4 +43,25 @@ export const LEAGUES: Record<string, League> = {
   },
 };
 
+export interface SeasonOption {
+  year: number;
+  label: string;
+  shortLabel: string;
+}
+
+// Seasons from 2026/27 down to 2015/16
+export const SEASONS: SeasonOption[] = Array.from({ length: 12 }, (_, idx) => {
+  const year = 2026 - idx;
+  return {
+    year,
+    label: `${year} / ${year + 1}`,
+    shortLabel: `${year}/${String(year + 1).slice(-2)}`,
+  };
+});
+
 export const DEFAULT_LEAGUE_CODE = "BL1";
+export const DEFAULT_SEASON_YEAR = 2026;
+
+export function formatSeasonLabel(year: number): string {
+  return `${year} / ${year + 1}`;
+}
