@@ -7,6 +7,7 @@ export const LEAGUES: Record<string, League> = {
     country: "Germany",
     flag: "🇩🇪",
     tier: 1,
+    totalMatchdays: 34,
   },
   PL: {
     code: "PL",
@@ -14,6 +15,7 @@ export const LEAGUES: Record<string, League> = {
     country: "England",
     flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
     tier: 1,
+    totalMatchdays: 38,
   },
   PD: {
     code: "PD",
@@ -21,6 +23,7 @@ export const LEAGUES: Record<string, League> = {
     country: "Spain",
     flag: "🇪🇸",
     tier: 1,
+    totalMatchdays: 38,
   },
   SA: {
     code: "SA",
@@ -28,6 +31,7 @@ export const LEAGUES: Record<string, League> = {
     country: "Italy",
     flag: "🇮🇹",
     tier: 1,
+    totalMatchdays: 38,
   },
   FL1: {
     code: "FL1",
@@ -35,6 +39,7 @@ export const LEAGUES: Record<string, League> = {
     country: "France",
     flag: "🇫🇷",
     tier: 1,
+    totalMatchdays: 34,
   },
 };
 

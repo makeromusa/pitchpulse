@@ -1,9 +1,12 @@
+import { ClubTheme } from "@/lib/club-themes";
+
 export interface League {
   code: string;
   name: string;
   country: string;
   flag: string;
   tier: number;
+  totalMatchdays: number;
 }
 
 export interface Team {
@@ -89,13 +92,29 @@ export interface VideoHighlight {
   publishedAt: string;
 }
 
+export interface MatchdayPoint {
+  matchday: number;
+  opponent: string;
+  venue: "Home" | "Away";
+  scoreline: string;
+  result: "W" | "D" | "L";
+  pointsEarned: number;
+  cumulativePoints: number;
+  cumulativeGD: number;
+  gf: number;
+  ga: number;
+  date: string;
+}
+
 export interface TeamWrappedStats {
   teamName: string;
+  teamShortName: string;
   teamCrest: string;
   leagueName: string;
   leagueCode: string;
   seasonLabel: string;
-  
+  theme: ClubTheme;
+
   // Core totals
   matchesPlayed: number;
   wins: number;
@@ -104,8 +123,14 @@ export interface TeamWrappedStats {
   points: number;
   pointsPercentage: number;
   winRate: number;
-  
-  // Goals
+
+  // Efficiency & Projected
+  ppg: number;
+  homePpg: number;
+  awayPpg: number;
+  projectedPoints: number;
+
+  // Goals & Defensive Metrics
   goalsFor: number;
   goalsAgainst: number;
   goalDifference: number;
@@ -113,6 +138,38 @@ export interface TeamWrappedStats {
   avgGoalsConceded: number;
   cleanSheets: number;
   failedToScore: number;
+  scoringConsistency: number; // % of games scored in
+  bttsRate: number; // % both teams scored
+  over25Rate: number; // % over 2.5 total goals
+
+  // Half-time vs Full-time intelligence
+  halfSplits: {
+    firstHalfGF: number;
+    firstHalfGA: number;
+    secondHalfGF: number;
+    secondHalfGA: number;
+    comebackWins: number; // trailing at HT, won at FT
+    pointsDroppedFromLeading: number; // leading at HT, drew or lost at FT
+    hasHalfTimeData: boolean;
+  };
+
+  // Streaks
+  streaks: {
+    longestWinStreak: number;
+    longestUnbeatenStreak: number;
+    longestScoringStreak: number;
+    currentStreakLabel: string;
+    currentStreakTone: "win" | "unbeaten" | "loss" | "neutral";
+  };
+
+  // League Context
+  leagueContext: {
+    rank: number | null;
+    totalTeams: number;
+    attackRank: number | null;
+    defenseRank: number | null;
+    gapToLeader: number | null;
+  };
 
   // Home vs Away
   home: {
@@ -123,6 +180,7 @@ export interface TeamWrappedStats {
     points: number;
     gf: number;
     ga: number;
+    cleanSheets: number;
   };
   away: {
     played: number;
@@ -132,7 +190,11 @@ export interface TeamWrappedStats {
     points: number;
     gf: number;
     ga: number;
+    cleanSheets: number;
   };
+
+  // Matchday progression for interactive charts
+  timeline: MatchdayPoint[];
 
   // Story highlights
   biggestWin: {
@@ -160,12 +222,12 @@ export interface TeamWrappedStats {
 
   // Recent Form
   recentForm: ("W" | "D" | "L")[];
-  
+
   // Persona / Archetype
   archetype: {
     title: string;
+    subtitle: string;
     description: string;
-    badgeColor: string;
     emoji: string;
   };
 
@@ -173,5 +235,6 @@ export interface TeamWrappedStats {
   topScorer: {
     name: string;
     goals: number;
+    assists: number;
   } | null;
 }

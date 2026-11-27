@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { supabaseServer as supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { VideoHighlight } from "@/types/football";
 
 export async function GET(request: NextRequest) {

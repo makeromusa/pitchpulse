@@ -1,10 +1,24 @@
 "use client";
 
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
+import { motion } from "motion/react";
 import { LEAGUES } from "@/lib/constants";
 import { Team } from "@/types/football";
-import { Sparkles, Trophy, Calendar, BarChart3, Video, Flame } from "lucide-react";
+import { ClubTheme } from "@/lib/club-themes";
+import {
+  Sparkles,
+  Trophy,
+  Calendar,
+  BarChart3,
+  Video,
+  Flame,
+  Swords,
+  ChevronDown,
+  Search,
+} from "lucide-react";
+
+export type AppTab = "dashboard" | "matches" | "standings" | "compare" | "scorers" | "highlights";
 
 interface HeaderProps {
   currentLeague: string;
@@ -12,11 +26,20 @@ interface HeaderProps {
   teams: Team[];
   selectedTeam: Team | null;
   onTeamChange: (team: Team) => void;
-  activeTab: "dashboard" | "matches" | "standings" | "scorers" | "highlights";
-  onTabChange: (tab: "dashboard" | "matches" | "standings" | "scorers" | "highlights") => void;
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
   onOpenWrapped: () => void;
-  isSupabaseConnected: boolean;
+  clubTheme?: ClubTheme;
 }
+
+const TABS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "dashboard", label: "Club Overview", icon: BarChart3 },
+  { id: "matches", label: "Match Center", icon: Calendar },
+  { id: "standings", label: "League Table", icon: Trophy },
+  { id: "compare", label: "Head-to-Head", icon: Swords },
+  { id: "scorers", label: "Top Scorers", icon: Flame },
+  { id: "highlights", label: "Highlights", icon: Video },
+];
 
 export function Header({
   currentLeague,
@@ -27,42 +50,70 @@ export function Header({
   activeTab,
   onTabChange,
   onOpenWrapped,
-  isSupabaseConnected,
+  clubTheme,
 }: HeaderProps) {
+  const [teamMenuOpen, setTeamMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setTeamMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredTeams = teams.filter(
+    (t) =>
+      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.tla?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const accent = clubTheme?.primary || "#10b981";
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/80 backdrop-blur-xl transition-all">
+    <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/85 backdrop-blur-xl transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top bar */}
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <div className="w-full h-full bg-neutral-950 rounded-[10px] flex items-center justify-center text-xl">
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Brand */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div
+              className="h-10 w-10 rounded-xl p-0.5 flex items-center justify-center shadow-lg transition-colors duration-500"
+              style={{
+                background: `linear-gradient(135deg, ${accent}, #06b6d4)`,
+                boxShadow: `0 6px 20px -4px ${clubTheme?.glow || "rgba(16,185,129,0.25)"}`,
+              }}
+            >
+              <div className="w-full h-full bg-neutral-950 rounded-[10px] flex items-center justify-center text-lg">
                 ⚽
               </div>
             </div>
-            <div>
+            <div className="hidden sm:block">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-neutral-100 via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
+                <span className="font-black text-base lg:text-lg tracking-tight text-white">
                   Football Wrapped
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-neutral-800 text-neutral-400 border border-neutral-700">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-neutral-900 text-neutral-300 border border-neutral-700">
                   Pro
                 </span>
               </div>
-              <p className="text-xs text-neutral-400 hidden sm:block">
-                Season Retrospective & Analytics
+              <p className="text-[11px] text-neutral-400">
+                Season Intelligence & Wrapped Reels
               </p>
             </div>
           </div>
 
-          {/* Selectors */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Controls */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {/* League selector */}
             <select
               value={currentLeague}
               onChange={(e) => onLeagueChange(e.target.value)}
-              className="bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 hover:border-neutral-700 transition"
+              className="bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 hover:border-neutral-700 transition cursor-pointer"
             >
               {Object.values(LEAGUES).map((l) => (
                 <option key={l.code} value={l.code}>
@@ -71,93 +122,126 @@ export function Header({
               ))}
             </select>
 
-            {/* Team selector */}
-            <select
-              value={selectedTeam?.id || ""}
-              onChange={(e) => {
-                const team = teams.find((t) => t.id === Number(e.target.value));
-                if (team) onTeamChange(team);
-              }}
-              className="bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 hover:border-neutral-700 transition max-w-[140px] sm:max-w-[200px] truncate"
-            >
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+            {/* Searchable Club Switcher Popover */}
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setTeamMenuOpen((o) => !o)}
+                className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-100 text-xs sm:text-sm rounded-xl px-2.5 py-1.5 transition max-w-[165px] sm:max-w-[220px]"
+              >
+                {selectedTeam?.crest && (
+                  <Image
+                    src={selectedTeam.crest}
+                    alt={selectedTeam.name}
+                    width={18}
+                    height={18}
+                    className="object-contain shrink-0"
+                    unoptimized
+                  />
+                )}
+                <span className="truncate font-semibold">
+                  {selectedTeam?.shortName || selectedTeam?.name || "Select Club"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+              </button>
 
-            {/* Spotify-Wrapped button */}
+              {teamMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 sm:w-72 rounded-2xl bg-neutral-950 border border-neutral-800 shadow-2xl overflow-hidden z-50">
+                  <div className="p-2 border-b border-neutral-800 flex items-center gap-2 bg-neutral-900/60">
+                    <Search className="w-3.5 h-3.5 text-neutral-400 ml-1" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search club..."
+                      autoFocus
+                      className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none py-1"
+                    />
+                  </div>
+                  <div className="max-h-72 overflow-y-auto p-1.5 space-y-0.5">
+                    {filteredTeams.map((t) => {
+                      const active = t.id === selectedTeam?.id;
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => {
+                            onTeamChange(t);
+                            setTeamMenuOpen(false);
+                            setSearchQuery("");
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition ${
+                            active
+                              ? "bg-neutral-800 text-white font-bold"
+                              : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                          }`}
+                        >
+                          <Image
+                            src={t.crest}
+                            alt={t.name}
+                            width={18}
+                            height={18}
+                            className="object-contain shrink-0"
+                            unoptimized
+                          />
+                          <span className="truncate flex-1">{t.name}</span>
+                          <span className="text-[10px] text-neutral-500 font-mono">{t.tla}</span>
+                        </button>
+                      );
+                    })}
+                    {filteredTeams.length === 0 && (
+                      <div className="py-4 text-center text-xs text-neutral-500">No clubs match</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Wrapped Trigger */}
             <button
               onClick={onOpenWrapped}
-              className="relative group overflow-hidden rounded-xl p-[1px] font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 active:scale-95 transition-all"
+              className="relative group overflow-hidden rounded-xl p-[1px] font-semibold text-xs sm:text-sm shadow-lg active:scale-95 transition-all shrink-0"
+              style={{
+                boxShadow: `0 6px 20px -4px ${clubTheme?.glow || "rgba(16,185,129,0.25)"}`,
+              }}
             >
-              <span className="absolute inset-0 bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500 group-hover:opacity-100 transition duration-300"></span>
-              <span className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-[11px] bg-neutral-950 group-hover:bg-opacity-80 transition duration-300 text-neutral-100 font-medium">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                <span className="hidden sm:inline">Launch</span> Wrapped
+              <span
+                className="absolute inset-0 transition duration-300"
+                style={{
+                  background: `linear-gradient(90deg, ${accent}, #06b6d4)`,
+                }}
+              />
+              <span className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-[11px] bg-neutral-950 group-hover:bg-opacity-80 transition duration-300 text-neutral-100 font-bold">
+                <Sparkles className="w-3.5 h-3.5 animate-pulse" style={{ color: accent }} />
+                <span className="hidden md:inline">Launch</span> Wrapped
               </span>
             </button>
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex items-center space-x-1 sm:space-x-2 py-2 overflow-x-auto scrollbar-none border-t border-neutral-800/40">
-          <button
-            onClick={() => onTabChange("dashboard")}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-              activeTab === "dashboard"
-                ? "bg-neutral-800 text-emerald-400 border border-neutral-700"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            Club Overview
-          </button>
-          <button
-            onClick={() => onTabChange("matches")}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-              activeTab === "matches"
-                ? "bg-neutral-800 text-emerald-400 border border-neutral-700"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            Match Center
-          </button>
-          <button
-            onClick={() => onTabChange("standings")}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-              activeTab === "standings"
-                ? "bg-neutral-800 text-emerald-400 border border-neutral-700"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            League Table
-          </button>
-          <button
-            onClick={() => onTabChange("scorers")}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-              activeTab === "scorers"
-                ? "bg-neutral-800 text-emerald-400 border border-neutral-700"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5" />
-            Top Scorers
-          </button>
-          <button
-            onClick={() => onTabChange("highlights")}
-            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-              activeTab === "highlights"
-                ? "bg-neutral-800 text-emerald-400 border border-neutral-700"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
-            }`}
-          >
-            <Video className="w-3.5 h-3.5" />
-            Highlights
-          </button>
+        {/* Animated Tab Navigation */}
+        <div className="flex items-center space-x-1 py-2 overflow-x-auto scrollbar-none border-t border-neutral-800/50">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onTabChange(tab.id)}
+                className={`relative flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap ${
+                  isActive ? "text-white" : "text-neutral-400 hover:text-neutral-200"
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeNavTab"
+                    className="absolute inset-0 rounded-xl bg-neutral-800/90 border border-neutral-700/80"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </header>

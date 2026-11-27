@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { MOCK_BUNDESLIGA_TEAMS, MOCK_STANDINGS, MOCK_SCORERS, generateMockMatchesForTeam } from "@/lib/mock-data";
+import { supabaseServer as supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { getLeagueFallbackData } from "@/lib/mock-data";
 import { DEFAULT_LEAGUE_CODE } from "@/lib/constants";
 
 const CACHE_TTL_SECONDS = 3600; // 1 hour
@@ -22,12 +22,13 @@ export async function GET(request: NextRequest) {
       if (cachedStandings && cachedStandings.data) {
         const cacheAgeSeconds = (Date.now() - new Date(cachedStandings.updated_at).getTime()) / 1000;
         if (cacheAgeSeconds < CACHE_TTL_SECONDS) {
+          const fallback = getLeagueFallbackData(league);
           return NextResponse.json({
             source: "supabase_cache",
-            standings: cachedStandings.data,
-            teams: cachedStandings.data.teams || MOCK_BUNDESLIGA_TEAMS,
-            matches: cachedStandings.data.matches || [],
-            scorers: cachedStandings.data.scorers || MOCK_SCORERS,
+            standings: cachedStandings.data.table || fallback.standings,
+            teams: cachedStandings.data.teams || fallback.teams,
+            matches: cachedStandings.data.matches || fallback.matches,
+            scorers: cachedStandings.data.scorers || fallback.scorers,
           });
         }
       }
@@ -50,13 +51,15 @@ export async function GET(request: NextRequest) {
       ) {
         const standingsData = await standingsRes.value.json();
         const matchesData = await matchesRes.value.json();
-        const scorersData = scorersRes.status === "fulfilled" && scorersRes.value.ok ? await scorersRes.value.json() : { scorers: [] };
+        const scorersData =
+          scorersRes.status === "fulfilled" && scorersRes.value.ok
+            ? await scorersRes.value.json()
+            : { scorers: [] };
 
         const standings = standingsData.standings?.[0]?.table || [];
         const matches = matchesData.matches || [];
         const scorers = scorersData.scorers || [];
 
-        // Extract teams
         const teamsMap = new Map();
         for (const row of standings) {
           if (row.team && !teamsMap.has(row.team.id)) {
@@ -65,7 +68,6 @@ export async function GET(request: NextRequest) {
         }
         const teams = Array.from(teamsMap.values());
 
-        // Cache into Supabase if configured
         if (isSupabaseConfigured && supabase) {
           supabase
             .from("league_standings")
@@ -88,28 +90,19 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 3. Graceful fallback with mock data (handles rate limits / offline dev)
-    const teams = MOCK_BUNDESLIGA_TEAMS;
-    const allMatches = teams.flatMap((t) => generateMockMatchesForTeam(t));
-    // Deduplicate matches
-    const uniqueMatches = Array.from(new Map(allMatches.map((m) => [m.id, m])).values());
-
+    // 3. Graceful multi-league fallback
+    const fallback = getLeagueFallbackData(league);
     return NextResponse.json({
       source: "fallback_cache",
-      standings: MOCK_STANDINGS,
-      teams,
-      matches: uniqueMatches,
-      scorers: MOCK_SCORERS,
+      ...fallback,
     });
   } catch (error) {
     console.error("Football API error:", error);
+    const fallback = getLeagueFallbackData(league);
     return NextResponse.json(
       {
         source: "emergency_fallback",
-        standings: MOCK_STANDINGS,
-        teams: MOCK_BUNDESLIGA_TEAMS,
-        matches: [],
-        scorers: MOCK_SCORERS,
+        ...fallback,
       },
       { status: 200 }
     );
