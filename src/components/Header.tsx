@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { LEAGUES } from "@/lib/constants";
+import { LEAGUES, SEASONS } from "@/lib/constants";
 import { Team } from "@/types/football";
 import { ClubTheme } from "@/lib/club-themes";
 import {
@@ -23,6 +23,8 @@ export type AppTab = "dashboard" | "matches" | "standings" | "compare" | "scorer
 interface HeaderProps {
   currentLeague: string;
   onLeagueChange: (leagueCode: string) => void;
+  currentSeason: number;
+  onSeasonChange: (seasonYear: number) => void;
   teams: Team[];
   selectedTeam: Team | null;
   onTeamChange: (team: Team) => void;
@@ -44,6 +46,8 @@ const TABS: { id: AppTab; label: string; icon: React.ComponentType<{ className?:
 export function Header({
   currentLeague,
   onLeagueChange,
+  currentSeason,
+  onSeasonChange,
   teams,
   selectedTeam,
   onTeamChange,
@@ -106,6 +110,20 @@ export function Header({
 
           {/* Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Season selector */}
+            <select
+              value={currentSeason}
+              onChange={(e) => onSeasonChange(Number(e.target.value))}
+              aria-label="Select Season"
+              className="bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 hover:border-neutral-700 transition cursor-pointer font-semibold"
+            >
+              {SEASONS.map((s) => (
+                <option key={s.year} value={s.year}>
+                  {s.shortLabel}
+                </option>
+              ))}
+            </select>
+
             {/* League selector */}
             <select
               value={currentLeague}

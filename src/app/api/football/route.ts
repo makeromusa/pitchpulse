@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer as supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getLeagueFallbackData } from "@/lib/mock-data";
-import { DEFAULT_LEAGUE_CODE } from "@/lib/constants";
+import { DEFAULT_LEAGUE_CODE, DEFAULT_SEASON_YEAR } from "@/lib/constants";
 
-const CACHE_TTL_SECONDS = 3600; // 1 hour
+const CACHE_TTL_SECONDS = 3600; // 1 hour (historical seasons could be cached longer)
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const league = searchParams.get("league") || DEFAULT_LEAGUE_CODE;
+  const seasonParam = Number(searchParams.get("season"));
+  const season =
+    Number.isFinite(seasonParam) && seasonParam >= 2015 && seasonParam <= 2026
+      ? seasonParam
+      : DEFAULT_SEASON_YEAR;
+  const cacheKey = `${league}:${season}`;
   const apiKey = process.env.FOOTBALL_DATA_API_KEY;
 
   try {
@@ -16,15 +22,17 @@ export async function GET(request: NextRequest) {
       const { data: cachedStandings } = await supabase
         .from("league_standings")
         .select("*")
-        .eq("league_code", league)
+        .eq("league_code", cacheKey)
         .single();
 
       if (cachedStandings && cachedStandings.data) {
         const cacheAgeSeconds = (Date.now() - new Date(cachedStandings.updated_at).getTime()) / 1000;
-        if (cacheAgeSeconds < CACHE_TTL_SECONDS) {
-          const fallback = getLeagueFallbackData(league);
+        // Historical seasons (< 2026) don't change, so serve indefinitely from cache
+        if (season < DEFAULT_SEASON_YEAR || cacheAgeSeconds < CACHE_TTL_SECONDS) {
+          const fallback = getLeagueFallbackData(league, season);
           return NextResponse.json({
             source: "supabase_cache",
+            season,
             standings: cachedStandings.data.table || fallback.standings,
             teams: cachedStandings.data.teams || fallback.teams,
             matches: cachedStandings.data.matches || fallback.matches,
@@ -38,9 +46,18 @@ export async function GET(request: NextRequest) {
     if (apiKey) {
       const headers = { "X-Auth-Token": apiKey };
       const [standingsRes, matchesRes, scorersRes] = await Promise.allSettled([
-        fetch(`https://api.football-data.org/v4/competitions/${league}/standings`, { headers, next: { revalidate: 3600 } }),
-        fetch(`https://api.football-data.org/v4/competitions/${league}/matches`, { headers, next: { revalidate: 3600 } }),
-        fetch(`https://api.football-data.org/v4/competitions/${league}/scorers`, { headers, next: { revalidate: 3600 } }),
+        fetch(`https://api.football-data.org/v4/competitions/${league}/standings?season=${season}`, {
+          headers,
+          next: { revalidate: 3600 },
+        }),
+        fetch(`https://api.football-data.org/v4/competitions/${league}/matches?season=${season}`, {
+          headers,
+          next: { revalidate: 3600 },
+        }),
+        fetch(`https://api.football-data.org/v4/competitions/${league}/scorers?season=${season}`, {
+          headers,
+          next: { revalidate: 3600 },
+        }),
       ]);
 
       if (
@@ -72,8 +89,8 @@ export async function GET(request: NextRequest) {
           supabase
             .from("league_standings")
             .upsert({
-              league_code: league,
-              season_year: 2024,
+              league_code: cacheKey,
+              season_year: season,
               data: { table: standings, teams, matches, scorers },
               updated_at: new Date().toISOString(),
             })
@@ -82,6 +99,7 @@ export async function GET(request: NextRequest) {
 
         return NextResponse.json({
           source: "live_api",
+          season,
           standings,
           teams,
           matches,
@@ -90,18 +108,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 3. Graceful multi-league fallback
-    const fallback = getLeagueFallbackData(league);
+    // 3. Graceful multi-league, multi-season fallback
+    const fallback = getLeagueFallbackData(league, season);
     return NextResponse.json({
       source: "fallback_cache",
+      season,
       ...fallback,
     });
   } catch (error) {
     console.error("Football API error:", error);
-    const fallback = getLeagueFallbackData(league);
+    const fallback = getLeagueFallbackData(league, season);
     return NextResponse.json(
       {
         source: "emergency_fallback",
+        season,
         ...fallback,
       },
       { status: 200 }

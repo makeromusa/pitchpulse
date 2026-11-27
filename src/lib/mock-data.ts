@@ -114,7 +114,7 @@ function seededNumber(seed: number): number {
   return x - Math.floor(x);
 }
 
-export function getLeagueFallbackData(leagueCode: string): {
+export function getLeagueFallbackData(leagueCode: string, seasonYear = 2026): {
   teams: Team[];
   matches: Match[];
   standings: StandingRow[];
@@ -124,10 +124,13 @@ export function getLeagueFallbackData(leagueCode: string): {
   const teams = seed.teams;
   const n = teams.length;
 
-  // Build consistent double round-robin matches so standings & team stats match 100%!
+  // Build consistent double round-robin matches so standings & team stats match 100%
   const matches: Match[] = [];
-  let matchId = 10000;
-  const playedMatchdays = Math.min(24, (n - 1) * 2);
+  let matchId = seasonYear * 1000 + 100;
+  const totalRounds = (n - 1) * 2;
+  const isOngoingSeason = seasonYear >= 2026;
+  const playedMatchdays = isOngoingSeason ? Math.min(12, totalRounds) : totalRounds;
+  const scheduledExtra = isOngoingSeason ? 4 : 0;
 
   // Track standings dynamically from generated matches
   const tableMap = new Map<
@@ -163,7 +166,7 @@ export function getLeagueFallbackData(leagueCode: string): {
   const teamIndices = teams.map((_, idx) => idx);
   const half = Math.floor(n / 2);
 
-  for (let round = 0; round < playedMatchdays + 4; round++) {
+  for (let round = 0; round < playedMatchdays + scheduledExtra; round++) {
     const isFinished = round < playedMatchdays;
     const isSecondLeg = round >= n - 1;
     const effectiveRound = round % (n - 1);
@@ -173,7 +176,7 @@ export function getLeagueFallbackData(leagueCode: string): {
       rotated.push(teamIndices[1 + ((i - 1 + effectiveRound) % (n - 1))]);
     }
 
-    const matchDate = new Date(2024, 7, 24 + round * 7).toISOString();
+    const matchDate = new Date(seasonYear, 7, 18 + round * 7).toISOString();
 
     for (let i = 0; i < half; i++) {
       const idxA = rotated[i];
@@ -188,10 +191,10 @@ export function getLeagueFallbackData(leagueCode: string): {
       matchId += 1;
 
       if (isFinished) {
-        const r1 = seededNumber(matchId + home.id);
-        const r2 = seededNumber(matchId * 3 + away.id);
-        const rHt1 = seededNumber(matchId * 7);
-        const rHt2 = seededNumber(matchId * 11);
+        const r1 = seededNumber(matchId + home.id + seasonYear * 17);
+        const r2 = seededNumber(matchId * 3 + away.id + seasonYear * 31);
+        const rHt1 = seededNumber(matchId * 7 + seasonYear);
+        const rHt2 = seededNumber(matchId * 11 + seasonYear);
 
         const hg = Math.min(5, Math.floor(r1 * (2.6 + homeRankFactor * 1.6)));
         const ag = Math.min(4, Math.floor(r2 * (2.0 + awayRankFactor * 1.4)));
@@ -248,7 +251,7 @@ export function getLeagueFallbackData(leagueCode: string): {
       } else {
         matches.push({
           id: matchId,
-          utcDate: new Date(2025, 3, 5 + (round - playedMatchdays) * 7).toISOString(),
+          utcDate: new Date(seasonYear, 11, 5 + (round - playedMatchdays) * 7).toISOString(),
           status: "SCHEDULED",
           matchday: round + 1,
           homeTeam: { id: home.id, name: home.name, shortName: home.shortName, crest: home.crest },

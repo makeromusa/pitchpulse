@@ -10,7 +10,8 @@ export function computeTeamWrapped(
   matches: Match[],
   scorers: Scorer[],
   standingsTable: StandingRow[] = [],
-  teamShortName?: string
+  teamShortName?: string,
+  seasonLabel = "2026 / 2027"
 ): TeamWrappedStats {
   const theme = getClubTheme(teamName, leagueCode);
   const totalMatchdays = LEAGUES[leagueCode]?.totalMatchdays ?? 34;
@@ -328,7 +329,7 @@ export function computeTeamWrapped(
     teamCrest,
     leagueName,
     leagueCode,
-    seasonLabel: "2024 / 2025",
+    seasonLabel,
     theme,
     matchesPlayed,
     wins,
