@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Football Wrapped ⚽ | Season Analytics & Stories",
+  title: "PitchPulse | European Football Intelligence & Season Analytics",
   description:
-    "Interactive European football analytics dashboard and Spotify-Wrapped style season story generator built with Next.js, Supabase, and Vercel.",
+    "League standings, matchday trajectory analytics, head-to-head comparisons, and interactive season retrospectives across Europe's top five leagues.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -95,14 +95,11 @@ export function Header({
             <div className="hidden sm:block">
               <div className="flex items-center gap-2">
                 <span className="font-black text-base lg:text-lg tracking-tight text-white">
-                  Football Wrapped
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-neutral-900 text-neutral-300 border border-neutral-700">
-                  Pro
+                  PitchPulse
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400">
-                Season Intelligence & Wrapped Reels
+                European Football Intelligence
               </p>
             </div>
           </div>
@@ -211,7 +208,7 @@ export function Header({
               />
               <span className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-[11px] bg-neutral-950 group-hover:bg-opacity-80 transition duration-300 text-neutral-100 font-bold">
                 <Sparkles className="w-3.5 h-3.5 animate-pulse" style={{ color: accent }} />
-                <span className="hidden md:inline">Launch</span> Wrapped
+                <span>Season Wrapped</span>
               </span>
             </button>
           </div>

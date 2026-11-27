@@ -12,7 +12,6 @@ import { WrappedStoryModal } from "@/components/WrappedStoryModal";
 import { computeTeamWrapped } from "@/lib/wrapped-engine";
 import { LEAGUES, DEFAULT_LEAGUE_CODE } from "@/lib/constants";
 import { Team, Match, StandingRow, Scorer } from "@/types/football";
-import { Database, ShieldCheck, Cpu } from "lucide-react";
 
 export default function Home() {
   const [leagueCode, setLeagueCode] = useState<string>(DEFAULT_LEAGUE_CODE);
@@ -21,7 +20,6 @@ export default function Home() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [scorers, setScorers] = useState<Scorer[]>([]);
-  const [dataSource, setDataSource] = useState<string>("loading");
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -38,7 +36,6 @@ export default function Home() {
         setTeams(data.teams || []);
         setMatches(data.matches || []);
         setScorers(data.scorers || []);
-        setDataSource(data.source || "fallback_cache");
 
         if (data.teams && data.teams.length > 0) {
           setSelectedTeam((prev) => {
@@ -160,37 +157,84 @@ export default function Home() {
         />
       )}
 
-      <footer className="border-t border-neutral-800/60 bg-neutral-950/80 mt-12 py-6 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1.5 text-neutral-300 font-semibold">
-              <Cpu className="w-3.5 h-3.5 text-emerald-400" /> Next.js 16 App Router
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5 text-cyan-400" />
-              {dataSource === "live_api"
-                ? "Live Football-Data API"
-                : dataSource === "supabase_cache"
-                ? "Supabase Cache Active"
-                : "Offline / Demo Dataset"}
-            </span>
-            <span className="flex items-center gap-1.5 hidden md:flex">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-400" /> Rate-Limit Shield
-            </span>
+      <footer className="border-t border-neutral-800/70 bg-neutral-950 mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-neutral-800/60">
+            {/* Brand Column */}
+            <div className="md:col-span-5 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-sm">
+                  ⚽
+                </div>
+                <span className="font-black text-base tracking-tight text-white">
+                  PitchPulse
+                </span>
+              </div>
+              <p className="text-xs text-neutral-400 leading-relaxed max-w-sm">
+                Matchday telemetry, league standings, head-to-head club benchmarks, and interactive
+                season retrospectives across Europe&apos;s top five divisions.
+              </p>
+            </div>
+
+            {/* Competitions Column */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
+                Competitions
+              </h4>
+              <ul className="space-y-2 text-xs text-neutral-400">
+                {Object.values(LEAGUES).map((l) => (
+                  <li key={l.code}>
+                    <button
+                      onClick={() => {
+                        setLeagueCode(l.code);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className={`hover:text-white transition cursor-pointer ${
+                        leagueCode === l.code ? "text-emerald-400 font-semibold" : ""
+                      }`}
+                    >
+                      {l.name} ({l.country})
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Platform Column */}
+            <div className="md:col-span-4 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
+                Analytics Suite
+              </h4>
+              <div className="grid grid-cols-2 gap-2 text-xs text-neutral-400">
+                {(
+                  [
+                    { id: "dashboard", label: "Club Overview" },
+                    { id: "matches", label: "Match Center" },
+                    { id: "standings", label: "League Table" },
+                    { id: "compare", label: "Head-to-Head" },
+                    { id: "scorers", label: "Top Scorers" },
+                    { id: "highlights", label: "Highlights" },
+                  ] as { id: AppTab; label: string }[]
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="text-left hover:text-white transition cursor-pointer"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="text-center sm:text-right">
-            <span>Built by </span>
-            <a
-              href="https://makeromusa.me"
-              target="_blank"
-              rel="noreferrer"
-              className="text-neutral-200 font-bold hover:text-emerald-400 transition"
-            >
-              Asman Makero Musa
-            </a>
-            <span className="text-neutral-600"> • </span>
-            <span className="text-neutral-400">Vercel Ready</span>
+          {/* Legal Bar */}
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+            <span>© 2026 PitchPulse. All rights reserved.</span>
+            <span>European Top-Five League Telemetry • Season {wrappedStats?.seasonLabel || "2024 / 2025"}</span>
           </div>
         </div>
       </footer>
