@@ -1,0 +1,8 @@
+"""Root URL configuration for pitchpulse_api."""
+from django.contrib import admin
+from django.urls import include, path
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/", include("analytics.urls")),
+]
