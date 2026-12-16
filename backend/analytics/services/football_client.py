@@ -157,8 +157,9 @@ def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, An
 
     # 2. Try Football-Data.org v4 if API key is configured
     api_key = getattr(settings, "FOOTBALL_DATA_API_KEY", "")
+    fallback_reason = "missing_api_key"
     if _is_valid_api_key(api_key):
-        headers = {"X-Auth-Token": api_key}
+        headers = {"X-Auth-Token": api_key.strip()}
         params = {"season": season}
         try:
             s_resp = requests.get(
@@ -200,7 +201,11 @@ def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, An
                         "matches": matches,
                         "scorers": scorers,
                     }
+                fallback_reason = "empty_upstream_payload"
+            else:
+                fallback_reason = f"upstream_http_{s_resp.status_code}_{m_resp.status_code}"
         except requests.RequestException as exc:
+            fallback_reason = f"upstream_exception_{type(exc).__name__}"
             logger.warning(
                 "Football-Data API request failed for %s %s: %s",
                 league_code,
@@ -209,7 +214,9 @@ def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, An
             )
 
     # 3. Graceful fallback to deterministic mock generator
-    return get_mock_football_data(league_code, season)
+    fallback_payload = get_mock_football_data(league_code, season)
+    fallback_payload["fallbackReason"] = fallback_reason
+    return fallback_payload
 
 
 def fetch_team_highlights(team_name: str, season: int = 2026) -> dict[str, Any]:

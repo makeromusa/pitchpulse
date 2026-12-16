@@ -1,12 +1,13 @@
 """DRF views for PitchPulse API endpoints."""
 from __future__ import annotations
 
+from django.conf import settings
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from .services.football_client import fetch_football_data, fetch_team_highlights
+from .services.football_client import _is_valid_api_key, fetch_football_data, fetch_team_highlights
 from .services.wrapped_engine import compute_team_wrapped
 
 
@@ -21,8 +22,20 @@ def _parse_season(raw_season: str | None, default: int = 2026) -> int:
 
 @api_view(["GET"])
 def health_view(request: Request) -> Response:
-    """Health check endpoint."""
-    return Response({"status": "ok", "service": "pitchpulse-api"})
+    """Health check endpoint with safe integration readiness flags."""
+    return Response({
+        "status": "ok",
+        "service": "pitchpulse-api",
+        "integrations": {
+            "footballData": _is_valid_api_key(getattr(settings, "FOOTBALL_DATA_API_KEY", "")),
+            "supabase": _is_valid_api_key(getattr(settings, "SUPABASE_URL", ""))
+            and (
+                _is_valid_api_key(getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", ""))
+                or _is_valid_api_key(getattr(settings, "SUPABASE_ANON_KEY", ""))
+            ),
+            "youtube": _is_valid_api_key(getattr(settings, "YOUTUBE_API_KEY", "")),
+        },
+    })
 
 
 @api_view(["GET"])
