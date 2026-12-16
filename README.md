@@ -1,69 +1,63 @@
-# ⚽ Football Wrapped ("Bundesliga Wrapped")
+# ⚽ PitchPulse — European Football Intelligence
 
-An interactive, multi-league football analytics dashboard and video highlight aggregator built with Python and Streamlit.
-
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://bundesligawrapped.streamlit.app)
-[![Live Site](https://img.shields.io/badge/Live_App-bundesligawrapped.streamlit.app-FF4B4B?style=flat&logo=streamlit)](https://bundesligawrapped.streamlit.app)
-[![Author](https://img.shields.io/badge/Author-Asman_Makero_Musa-blue)](https://makeromusa.me)
+A full-stack European football analytics platform and season retrospective engine built with **Django + Django REST Framework**, **React + Vite + Bootstrap 5**, **Supabase (PostgreSQL)**, and configured for **Vercel**.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Core Capabilities
 
-- **Team Performance Dashboard:** Instant overview of matches played, wins, draws, losses, total points, and average goals per game.
-- **Match Results & Form Tracker:** Full fixture history displaying home/away splits, scorelines, and match outcome tags (Win, Draw, Loss).
-- **Live League Standings:** Real-time league table rankings with official club crests and accumulated points.
-- **Top Scorers Leaderboard:** Golden boot race tracker showing top 10 goalscorers per league.
-- **Top 10 Video Highlights:** Embedded match recap videos dynamically curated for any selected club.
-- **Multi-League Coverage:** Supports Bundesliga (BL1), Premier League (PL), La Liga (PD), Serie A (SA), and Ligue 1 (FL1).
-
----
-
-## 🔌 API Integrations
-
-### 1. Football-Data.org API (v4)
-- **Endpoints Used:**
-  - `/v4/competitions/{LEAGUE}/matches` — Full-time scorelines and fixture schedules.
-  - `/v4/competitions/{LEAGUE}/teams` — Club names, IDs, and official crest vectors.
-  - `/v4/competitions/{LEAGUE}/standings` — Up-to-date league table metrics.
-  - `/v4/competitions/{LEAGUE}/scorers` — Top player scoring statistics.
-- **Performance:** Optimized with Streamlit's `@st.cache_data(ttl=600)` to minimize API consumption and accelerate page load times.
-
-### 2. YouTube Data API (v3)
-- **Endpoint Used:**
-  - `/youtube/v3/search` — Queries embeddable video recaps matching `{team} 2024 2025 highlights`.
-- **Heuristic Filtering:** Strips gaming and simulation videos (e.g., *FIFA*, *Career Mode*, *Gameplay*) to guarantee official match recaps and broadcast footage.
+- **Dynamic Multi-Season Coverage (2015/16 – 2026/27):** Switch seamlessly across 12 seasons and Europe's top five leagues (Bundesliga, Premier League, La Liga, Serie A, Ligue 1).
+- **Interactive Season Trajectory & Half-by-Half DNA:** Hoverable SVG cumulative points & goal-difference charts, matchday result strips, and 1st-half vs. 2nd-half tactical splits (including comeback wins and points dropped from half-time leads).
+- **Head-to-Head & Club Comparison:** Benchmark any club side-by-side against any league rival across PPG, win rate, attack/defense output, shutouts, unbeaten runs, and direct season meetings.
+- **Season Wrapped Story Reel:** 8-slide animated retrospective with dynamic club color theming, keyboard/auto-advance controls, confetti, and 1080×1350 PNG summary card export.
+- **Supabase Caching Layer:** Shields external Football-Data.org (v4) and YouTube Data API (v3) rate limits and quotas in PostgreSQL.
 
 ---
 
-## 🛠️ Local Setup
+## 🏗️ Architecture
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/makeromusa/bundesliga.git
-   cd bundesliga
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Configure Secrets:**
-   Create a `.streamlit/secrets.toml` file in the root directory:
-   ```toml
-   FOOTBALL_API_KEY = "your_football_data_api_key"
-   YOUTUBE_API_KEY = "your_google_youtube_api_key"
-   ```
-
-4. **Run the Streamlit application:**
-   ```bash
-   streamlit run bundesliga.py
-   ```
+```
+PitchPulse/
+├── backend/                    # Django + DRF API & Python analytics engine
+│   ├── pitchpulse_api/         # Django project settings, URLs, WSGI
+│   ├── analytics/              # REST endpoints (/api/football/, /api/wrapped/, /api/highlights/)
+│   │   └── services/           # Supabase cache, Football-Data/YouTube client, Wrapped engine
+│   └── requirements.txt
+├── frontend/                   # React + Vite + Bootstrap 5 UI
+│   ├── src/components/         # Bootstrap navbar, Dashboard, Charts, H2H, Standings, Wrapped Modal
+│   ├── src/lib/                # API client, club color themes, client fallback engine
+│   └── src/styles/theme.css    # Dark broadcast theme layered on Bootstrap 5
+├── api/index.py                # Vercel Python WSGI entrypoint
+├── supabase/schema.sql         # PostgreSQL schema & RLS policies
+├── docs/api-contract.md        # Shared REST API specification
+└── vercel.json                 # Vercel monorepo routing & build config
+```
 
 ---
 
-## 🚀 Deployment
+## 🚀 Local Development
 
-The production app is deployed on **Streamlit Community Cloud** with continuous deployment from this repository:  
-👉 **[https://bundesligawrapped.streamlit.app](https://bundesligawrapped.streamlit.app)**
+### 1. Backend (Django)
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py runserver 8000
+```
+
+### 2. Frontend (React + Bootstrap 5)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` (Vite proxies `/api/*` to Django on `http://127.0.0.1:8000`).
+
+### 3. Environment Variables
+Copy `.env.example` to `.env` (or `.env.local`) and configure:
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `FOOTBALL_DATA_API_KEY`
+- `YOUTUBE_API_KEY`
+
+Run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor to create the cache tables.
