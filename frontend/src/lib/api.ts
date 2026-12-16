@@ -6,8 +6,13 @@ async function fetchJson<T>(url: string): Promise<T> {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    throw new Error(`API ${response.status}: ${text || response.statusText}`);
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const payload = await response.json().catch(() => null);
+      const detail = payload?.detail || payload?.error || response.statusText;
+      throw new Error(`API ${response.status}: ${detail}`);
+    }
+    throw new Error(`API ${response.status}: ${response.statusText || 'Request failed'}`);
   }
   return response.json() as Promise<T>;
 }
