@@ -15,7 +15,10 @@ class HealthEndpointTests(TestCase):
     def test_health_endpoint_returns_ok(self) -> None:
         res = self.client.get("/api/health/")
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"status": "ok", "service": "pitchpulse-api"})
+        data = res.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["service"], "pitchpulse-api")
+        self.assertIn("integrations", data)
 
 
 class FootballEndpointTests(TestCase):
