@@ -1,92 +1,63 @@
-# ⚽ Football Wrapped ("Bundesliga Wrapped")
+# ⚽ PitchPulse — European Football Intelligence
 
-An interactive European football analytics platform and Spotify-Wrapped-style season story generator built with **Next.js 15**, **Tailwind CSS**, **Supabase (PostgreSQL)**, and deployed on **Vercel**.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
-[![Author](https://img.shields.io/badge/Author-Asman_Makero_Musa-blue)](https://makeromusa.me)
-[![Tech Stack](https://img.shields.io/badge/Stack-Next.js_15_•_Tailwind_•_Supabase-emerald)](#-architecture--stack)
+A full-stack European football analytics platform and season retrospective engine built with **Django + Django REST Framework**, **React + Vite + Bootstrap 5**, **Supabase (PostgreSQL)**, and configured for **Vercel**.
 
 ---
 
-## 🌟 What Makes This 10/10
+## 🌟 Core Capabilities
 
-Unlike basic stat tables, **Football Wrapped** delivers an authentic retrospective experience:
-
-- 🎬 **Interactive "Spotify-Wrapped" Story Reel:** Step-through animated story slides with season milestones, home/away splits, highest high vs. lowest low, club archetype persona, and confetti celebrations.
-- 🛡️ **Zero Unplayed Match Glitches:** Completed fixtures (`FINISHED`) are strictly separated from upcoming matches (`SCHEDULED`), fixing math calculation errors where future games were counted as losses.
-- ⚡ **Supabase Quota Shield:** Football-Data.org limits free keys to 10 requests/minute, and YouTube limits projects to 10,000 units/day. Data is persisted and cached in Supabase PostgreSQL, keeping external API consumption near zero.
-- 📊 **Pro Football Dashboard:** Form guide badges (`W` `D` `L`), European qualification zones (UCL, UEL, Relegation), top scorers leaderboard, and lazy-loaded YouTube match recaps.
-- 🌍 **Multi-League Coverage:** Supports Bundesliga (🇩🇪), Premier League (🏴󠁧󠁢󠁥󠁮󠁧󠁿), La Liga (🇪🇸), Serie A (🇮🇹), and Ligue 1 (🇫🇷).
+- **Dynamic Multi-Season Coverage (2015/16 – 2026/27):** Switch seamlessly across 12 seasons and Europe's top five leagues (Bundesliga, Premier League, La Liga, Serie A, Ligue 1).
+- **Interactive Season Trajectory & Half-by-Half DNA:** Hoverable SVG cumulative points & goal-difference charts, matchday result strips, and 1st-half vs. 2nd-half tactical splits (including comeback wins and points dropped from half-time leads).
+- **Head-to-Head & Club Comparison:** Benchmark any club side-by-side against any league rival across PPG, win rate, attack/defense output, shutouts, unbeaten runs, and direct season meetings.
+- **Season Wrapped Story Reel:** 8-slide animated retrospective with dynamic club color theming, keyboard/auto-advance controls, confetti, and 1080×1350 PNG summary card export.
+- **Supabase Caching Layer:** Shields external Football-Data.org (v4) and YouTube Data API (v3) rate limits and quotas in PostgreSQL.
 
 ---
 
-## 🏗️ Architecture & Stack
+## 🏗️ Architecture
 
 ```
-                    ┌──────────────────────────────────────────────┐
-                    │               VERCEL EDGE / CDN              │
-                    └──────────────────────┬───────────────────────┘
-                                           │
-                    ┌──────────────────────▼───────────────────────┐
-                    │      Next.js 15 (App Router, React 19)       │
-                    │      TypeScript • Tailwind CSS • Motion      │
-                    └──────────────┬───────────────────────────────┘
-                                   │
-                ┌──────────────────┴──────────────────┐
-                │                                     │
-    ┌───────────▼───────────┐             ┌───────────▼───────────┐
-    │     SUPABASE (DB)     │             │     EXTERNAL APIs     │
-    │  - PostgreSQL Cache   │◄────────────┤  - Football-Data.org  │
-    │  - Rate-limit shield  │  Cron / ISR └─ (10 req/min limit)   │
-    │  - User Wrapped saves │             │  - YouTube Data v3    │
-    └───────────────────────┘             └───────────────────────┘
+PitchPulse/
+├── backend/                    # Django + DRF API & Python analytics engine
+│   ├── pitchpulse_api/         # Django project settings, URLs, WSGI
+│   ├── analytics/              # REST endpoints (/api/football/, /api/wrapped/, /api/highlights/)
+│   │   └── services/           # Supabase cache, Football-Data/YouTube client, Wrapped engine
+│   └── requirements.txt
+├── frontend/                   # React + Vite + Bootstrap 5 UI
+│   ├── src/components/         # Bootstrap navbar, Dashboard, Charts, H2H, Standings, Wrapped Modal
+│   ├── src/lib/                # API client, club color themes, client fallback engine
+│   └── src/styles/theme.css    # Dark broadcast theme layered on Bootstrap 5
+├── api/index.py                # Vercel Python WSGI entrypoint
+├── supabase/schema.sql         # PostgreSQL schema & RLS policies
+├── docs/api-contract.md        # Shared REST API specification
+└── vercel.json                 # Vercel monorepo routing & build config
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Local Development
 
-### 1. Clone the repository
+### 1. Backend (Django)
 ```bash
-git clone https://github.com/makeromusa/bundesliga.git
-cd bundesliga
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py runserver 8000
 ```
 
-### 2. Install dependencies
+### 2. Frontend (React + Bootstrap 5)
 ```bash
-pnpm install
-# or
+cd frontend
 npm install
-```
-
-### 3. Setup Environment Variables
-Copy `.env.example` to `.env.local`:
-```bash
-cp .env.example .env.local
-```
-Fill in your credentials:
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-FOOTBALL_DATA_API_KEY=your_football_data_key
-YOUTUBE_API_KEY=your_youtube_key
-```
-
-*(Note: The app includes automatic high-fidelity fallback caching, so it will run immediately even before configuring API keys).*
-
-### 4. Supabase Database Setup (Optional)
-Run the migration script located in [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor.
-
-### 5. Run Development Server
-```bash
-pnpm dev
-# or
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open `http://localhost:5173` (Vite proxies `/api/*` to Django on `http://127.0.0.1:8000`).
 
----
+### 3. Environment Variables
+Copy `.env.example` to `.env` (or `.env.local`) and configure:
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `FOOTBALL_DATA_API_KEY`
+- `YOUTUBE_API_KEY`
 
-## 🚢 Deploy to Vercel
-
-Push to GitHub and connect the repository in Vercel. Set the environment variables in your Vercel Project Settings. Zero custom build config required!
+Run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor to create the cache tables.
