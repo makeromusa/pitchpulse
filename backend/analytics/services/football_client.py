@@ -1,6 +1,7 @@
 """Football-Data.org v4 & YouTube Data API v3 client with Supabase cache & mock fallback."""
 from __future__ import annotations
 
+import html
 import logging
 from typing import Any
 
@@ -132,7 +133,9 @@ def _normalize_scorers(raw_scorers: list[dict[str, Any]]) -> list[dict[str, Any]
     return normalized
 
 
-def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, Any]:
+def fetch_football_data(
+    league: str = "BL1", season: int = 2026, force_refresh: bool = False
+) -> dict[str, Any]:
     """Fetch league standings, matches, and scorers with Supabase cache and mock fallback."""
     league_code = league.upper()
     if league_code not in SUPPORTED_LEAGUES:
@@ -140,8 +143,9 @@ def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, An
     if not (MIN_SEASON <= season <= MAX_SEASON):
         raise ValueError(f"Season must be between {MIN_SEASON} and {MAX_SEASON}.")
 
-    # 1. Check Supabase cache first
-    cached = get_league_cache(league_code, season)
+    # 1. Check Supabase cache first (2 min TTL for active season, 24h for historical)
+    cache_ttl = 120 if season >= 2026 else 86400
+    cached = None if force_refresh else get_league_cache(league_code, season, max_age_seconds=cache_ttl)
     if cached and cached.get("standings") and cached.get("matches"):
         standings = cached["standings"]
         return {
@@ -177,7 +181,7 @@ def fetch_football_data(league: str = "BL1", season: int = 2026) -> dict[str, An
             sc_resp = requests.get(
                 f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/scorers",
                 headers=headers,
-                params=params,
+                params={"season": season, "limit": 20},
                 timeout=8,
             )
 
@@ -233,10 +237,11 @@ def fetch_team_highlights(team_name: str, season: int = 2026) -> dict[str, Any]:
             "videos": cached_videos,
         }
 
-    # 2. Try YouTube Data API v3
+    # 2. Try YouTube Data API v3 (only verified embeddable videos)
     api_key = getattr(settings, "YOUTUBE_API_KEY", "")
     if _is_valid_api_key(api_key):
-        query = f"{cleaned_team} {season} {season + 1} match highlights official"
+        query = f"{cleaned_team} {season} {season + 1} match highlights"
+        banned = ("fifa", "eafc", "ea fc", "career mode", "gameplay", "pes ", "efootball", "simulation")
         try:
             resp = requests.get(
                 YOUTUBE_SEARCH_URL,
@@ -244,17 +249,22 @@ def fetch_team_highlights(team_name: str, season: int = 2026) -> dict[str, Any]:
                     "part": "snippet",
                     "q": query,
                     "type": "video",
-                    "maxResults": 6,
+                    "videoEmbeddable": "true",
+                    "videoSyndicated": "true",
+                    "maxResults": 15,
                     "key": api_key,
                 },
                 timeout=8,
             )
             if resp.ok:
                 items = resp.json().get("items", [])
-                videos: list[dict[str, Any]] = []
+                candidates: list[dict[str, Any]] = []
                 for item in items:
                     vid_id = (item.get("id") or {}).get("videoId")
                     snippet = item.get("snippet") or {}
+                    raw_title = html.unescape(snippet.get("title", ""))
+                    if not vid_id or any(b in raw_title.lower() for b in banned):
+                        continue
                     thumbs = snippet.get("thumbnails") or {}
                     thumb_url = (
                         (thumbs.get("high") or {}).get("url")
@@ -262,16 +272,41 @@ def fetch_team_highlights(team_name: str, season: int = 2026) -> dict[str, Any]:
                         or (thumbs.get("default") or {}).get("url")
                         or ""
                     )
-                    if vid_id:
-                        videos.append(
-                            {
-                                "id": vid_id,
-                                "title": snippet.get("title", ""),
-                                "thumbnail": thumb_url,
-                                "channelTitle": snippet.get("channelTitle", ""),
-                                "publishedAt": snippet.get("publishedAt", ""),
-                            }
-                        )
+                    candidates.append(
+                        {
+                            "id": vid_id,
+                            "title": raw_title,
+                            "thumbnail": thumb_url,
+                            "channelTitle": html.unescape(snippet.get("channelTitle", "")),
+                            "publishedAt": snippet.get("publishedAt", ""),
+                        }
+                    )
+
+                # Verify actual embeddability via videos.list (costs 1 quota unit)
+                embeddable_ids: set[str] | None = None
+                if candidates:
+                    v_resp = requests.get(
+                        "https://www.googleapis.com/youtube/v3/videos",
+                        params={
+                            "part": "status",
+                            "id": ",".join(c["id"] for c in candidates),
+                            "key": api_key,
+                        },
+                        timeout=8,
+                    )
+                    if v_resp.ok:
+                        embeddable_ids = {
+                            v["id"]
+                            for v in v_resp.json().get("items", [])
+                            if (v.get("status") or {}).get("embeddable") is True
+                            and (v.get("status") or {}).get("privacyStatus") == "public"
+                        }
+
+                videos = [
+                    c for c in candidates
+                    if embeddable_ids is None or c["id"] in embeddable_ids
+                ][:6]
+
                 if videos:
                     set_highlights_cache(cleaned_team, season, videos)
                     return {

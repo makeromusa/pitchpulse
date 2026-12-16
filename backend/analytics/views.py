@@ -42,9 +42,10 @@ def health_view(request: Request) -> Response:
 def football_view(request: Request) -> Response:
     """Return league teams, standings, matches, and top scorers."""
     league = request.query_params.get("league", "BL1").strip().upper() or "BL1"
+    force_refresh = request.query_params.get("refresh", "").lower() in {"1", "true", "yes"}
     try:
         season = _parse_season(request.query_params.get("season"))
-        payload = fetch_football_data(league=league, season=season)
+        payload = fetch_football_data(league=league, season=season, force_refresh=force_refresh)
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     return Response(payload)

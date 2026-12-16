@@ -165,7 +165,7 @@ def get_highlights_cache(
     if client is None:
         return None
 
-    key = f"{team_name}_{season}"
+    key = f"{team_name}_{season}_embed_v2"
     try:
         res = (
             client.table("team_highlights")
@@ -191,7 +191,7 @@ def set_highlights_cache(
     if client is None:
         return False
 
-    key = f"{team_name}_{season}"
+    key = f"{team_name}_{season}_embed_v2"
     now_iso = datetime.now(timezone.utc).isoformat()
     try:
         client.table("team_highlights").upsert(
