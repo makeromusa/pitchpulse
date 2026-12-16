@@ -55,7 +55,7 @@ def _cache_key(league_code: str, season: int) -> str:
 
 
 def get_league_cache(
-    league_code: str, season: int, max_age_seconds: int = 3600
+    league_code: str, season: int, max_age_seconds: int = 3600, ignore_ttl: bool = False
 ) -> dict[str, Any] | None:
     """Fetch cached standings, matches, and scorers from Supabase if fresh."""
     client = _get_client()
@@ -92,7 +92,7 @@ def get_league_cache(
         if not (s_rows and m_rows and sc_rows):
             return None
 
-        if not (
+        if not ignore_ttl and not (
             _is_fresh(s_rows[0].get("updated_at"), max_age_seconds)
             and _is_fresh(m_rows[0].get("updated_at"), max_age_seconds)
             and _is_fresh(sc_rows[0].get("updated_at"), max_age_seconds)

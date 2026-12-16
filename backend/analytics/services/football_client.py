@@ -143,8 +143,8 @@ def fetch_football_data(
     if not (MIN_SEASON <= season <= MAX_SEASON):
         raise ValueError(f"Season must be between {MIN_SEASON} and {MAX_SEASON}.")
 
-    # 1. Check Supabase cache first (2 min TTL for active season, 24h for historical)
-    cache_ttl = 120 if season >= 2026 else 86400
+    # 1. Check Supabase cache first (5 min TTL for active season, 24h for historical)
+    cache_ttl = 300 if season >= 2026 else 86400
     cached = None if force_refresh else get_league_cache(league_code, season, max_age_seconds=cache_ttl)
     if cached and cached.get("standings") and cached.get("matches"):
         standings = cached["standings"]
@@ -217,7 +217,23 @@ def fetch_football_data(
                 exc,
             )
 
-    # 3. Graceful fallback to deterministic mock generator
+    # 3. Rescue with stale real Supabase cache before falling back to mock data
+    stale_cached = get_league_cache(league_code, season, ignore_ttl=True)
+    if stale_cached and stale_cached.get("standings") and stale_cached.get("matches"):
+        standings = stale_cached["standings"]
+        return {
+            "source": "supabase_cache",
+            "league": league_code,
+            "season": season,
+            "seasonLabel": _season_label(season),
+            "teams": _extract_teams_from_standings(standings),
+            "standings": standings,
+            "matches": stale_cached["matches"],
+            "scorers": stale_cached.get("scorers", []),
+            "fallbackReason": fallback_reason,
+        }
+
+    # 4. Graceful fallback to deterministic mock generator
     fallback_payload = get_mock_football_data(league_code, season)
     fallback_payload["fallbackReason"] = fallback_reason
     return fallback_payload
