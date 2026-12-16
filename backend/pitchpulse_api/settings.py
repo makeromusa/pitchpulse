@@ -112,5 +112,13 @@ REST_FRAMEWORK = {
 SUPABASE_URL = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY") or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
-FOOTBALL_DATA_API_KEY = os.getenv("FOOTBALL_DATA_API_KEY") or os.getenv("FOOTBALL_API_KEY", "")
-YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
+FOOTBALL_DATA_API_KEY = (
+    os.getenv("FOOTBALL_DATA_API_KEY")
+    or os.getenv("FOOTBALL_DATA")
+    or os.getenv("FOOTBALL_API_KEY", "")
+)
+YOUTUBE_API_KEY = (
+    os.getenv("YOUTUBE_API_KEY")
+    or os.getenv("YOUTUBE_KEY")
+    or os.getenv("GOOGLE_API_KEY", "")
+)
