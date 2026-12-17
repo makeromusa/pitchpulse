@@ -195,7 +195,7 @@ export const App: React.FC = () => {
                 <span className="pp-display-font fw-bold text-white">PitchPulse</span>
               </div>
               <p className="text-secondary small mb-0">
-                European Football Intelligence — real-time standings, tactical splits, head-to-head comparisons, and Season Wrapped analytics.
+                European Football Intelligence: real-time standings, tactical splits, head-to-head comparisons, and Season Wrapped analytics.
               </p>
             </Col>
 

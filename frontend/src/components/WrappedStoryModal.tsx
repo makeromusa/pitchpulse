@@ -190,7 +190,7 @@ export const WrappedStoryModal: React.FC<WrappedStoryModalProps> = ({
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 38px Inter, sans-serif';
     const scorerText = wrapped.topScorer
-      ? `${wrapped.topScorer.player.name} — ${wrapped.topScorer.goals} goals`
+      ? `${wrapped.topScorer.player.name} (${wrapped.topScorer.goals} goals)`
       : 'Squad Collective Effort';
     ctx.fillText(scorerText, 112, 1192);
 

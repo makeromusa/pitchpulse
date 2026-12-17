@@ -167,7 +167,7 @@ class WrappedEndpointAndEngineTests(TestCase):
                         "halfTime": {"home": 0, "away": 1},
                     },
                 },
-                # Matches 3-6: SCHEDULED with None scores — must NEVER count as losses!
+                # Matches 3-6: SCHEDULED with None scores; must NEVER count as losses.
                 *[
                     {
                         "id": idx,

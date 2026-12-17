@@ -394,7 +394,7 @@ def get_mock_highlights(team_name: str, season: int = 2026) -> list[dict[str, An
         videos.append(
             {
                 "id": vid_hash,
-                "title": f"{team_name} {season_label} — {title_suffix}",
+                "title": f"{team_name} {season_label}: {title_suffix}",
                 "thumbnail": f"https://i.ytimg.com/vi/{vid_hash}/hqdefault.jpg",
                 "channelTitle": channel,
                 "publishedAt": published.isoformat().replace("+00:00", "Z"),

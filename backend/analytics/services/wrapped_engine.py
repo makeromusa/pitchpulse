@@ -139,7 +139,7 @@ def _classify_archetype(
     if comeback_wins >= 2:
         return {
             "name": "Comeback Kings",
-            "tagline": "Never beaten at half-time—thrives when chasing the game.",
+            "tagline": "Never beaten at half-time; thrives when chasing the game.",
             "badge": "Resilient",
         }
     if defense_rank <= 2 and played > 0 and clean_sheets / played >= 0.35:
