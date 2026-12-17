@@ -10,8 +10,8 @@ export interface LeagueConfig {
 }
 
 export const LEAGUES: LeagueConfig[] = [
-  { code: 'BL1', name: 'Bundesliga', country: 'Germany', uclSpots: 4, uelSpots: 2, relegationSpots: 3 },
   { code: 'PL', name: 'Premier League', country: 'England', uclSpots: 4, uelSpots: 2, relegationSpots: 3 },
+  { code: 'BL1', name: 'Bundesliga', country: 'Germany', uclSpots: 4, uelSpots: 2, relegationSpots: 3 },
   { code: 'PD', name: 'La Liga', country: 'Spain', uclSpots: 4, uelSpots: 2, relegationSpots: 3 },
   { code: 'SA', name: 'Serie A', country: 'Italy', uclSpots: 4, uelSpots: 2, relegationSpots: 3 },
   { code: 'FL1', name: 'Ligue 1', country: 'France', uclSpots: 3, uelSpots: 2, relegationSpots: 3 },

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import html
 import logging
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import requests
@@ -26,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 FOOTBALL_DATA_BASE_URL = "https://api.football-data.org/v4"
 YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
+
+# Fast in-process cache to protect rate limits when Supabase writes are unavailable
+_MEMORY_LEAGUE_CACHE: dict[tuple[str, int], tuple[float, dict[str, Any]]] = {}
 
 
 def _is_valid_api_key(value: str | None) -> bool:
@@ -134,21 +139,27 @@ def _normalize_scorers(raw_scorers: list[dict[str, Any]]) -> list[dict[str, Any]
 
 
 def fetch_football_data(
-    league: str = "BL1", season: int = 2026, force_refresh: bool = False
+    league: str = "PL", season: int = 2026, force_refresh: bool = False
 ) -> dict[str, Any]:
-    """Fetch league standings, matches, and scorers with Supabase cache and mock fallback."""
+    """Fetch league standings, matches, and scorers with memory + Supabase cache and mock fallback."""
     league_code = league.upper()
     if league_code not in SUPPORTED_LEAGUES:
         raise ValueError(f"Unsupported league '{league}'. Choose from {', '.join(SUPPORTED_LEAGUES)}.")
     if not (MIN_SEASON <= season <= MAX_SEASON):
         raise ValueError(f"Season must be between {MIN_SEASON} and {MAX_SEASON}.")
 
-    # 1. Check Supabase cache first (5 min TTL for active season, 24h for historical)
+    # 1. Check in-process memory cache first (0ms)
     cache_ttl = 300 if season >= 2026 else 86400
+    mem_key = (league_code, season)
+    mem_entry = None if force_refresh else _MEMORY_LEAGUE_CACHE.get(mem_key)
+    if mem_entry and (time.time() - mem_entry[0]) <= cache_ttl:
+        return mem_entry[1]
+
+    # 2. Check Supabase cache (5 min TTL for active season, 24h for historical)
     cached = None if force_refresh else get_league_cache(league_code, season, max_age_seconds=cache_ttl)
     if cached and cached.get("standings") and cached.get("matches"):
         standings = cached["standings"]
-        return {
+        payload = {
             "source": "supabase_cache",
             "league": league_code,
             "season": season,
@@ -158,32 +169,41 @@ def fetch_football_data(
             "matches": cached["matches"],
             "scorers": cached.get("scorers", []),
         }
+        _MEMORY_LEAGUE_CACHE[mem_key] = (time.time(), payload)
+        return payload
 
-    # 2. Try Football-Data.org v4 if API key is configured
+    # 3. Try Football-Data.org v4 in parallel if API key is configured
     api_key = getattr(settings, "FOOTBALL_DATA_API_KEY", "")
     fallback_reason = "missing_api_key"
     if _is_valid_api_key(api_key):
         headers = {"X-Auth-Token": api_key.strip()}
         params = {"season": season}
         try:
-            s_resp = requests.get(
-                f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/standings",
-                headers=headers,
-                params=params,
-                timeout=8,
-            )
-            m_resp = requests.get(
-                f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/matches",
-                headers=headers,
-                params=params,
-                timeout=8,
-            )
-            sc_resp = requests.get(
-                f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/scorers",
-                headers=headers,
-                params={"season": season, "limit": 20},
-                timeout=8,
-            )
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                s_fut = pool.submit(
+                    requests.get,
+                    f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/standings",
+                    headers=headers,
+                    params=params,
+                    timeout=8,
+                )
+                m_fut = pool.submit(
+                    requests.get,
+                    f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/matches",
+                    headers=headers,
+                    params=params,
+                    timeout=8,
+                )
+                sc_fut = pool.submit(
+                    requests.get,
+                    f"{FOOTBALL_DATA_BASE_URL}/competitions/{league_code}/scorers",
+                    headers=headers,
+                    params={"season": season, "limit": 20},
+                    timeout=8,
+                )
+                s_resp = s_fut.result()
+                m_resp = m_fut.result()
+                sc_resp = sc_fut.result()
 
             if s_resp.ok and m_resp.ok:
                 standings = _normalize_standings(s_resp.json().get("standings", []))
@@ -195,7 +215,7 @@ def fetch_football_data(
                 )
                 if standings and matches:
                     set_league_cache(league_code, season, standings, matches, scorers)
-                    return {
+                    payload = {
                         "source": "live_api",
                         "league": league_code,
                         "season": season,
@@ -205,6 +225,8 @@ def fetch_football_data(
                         "matches": matches,
                         "scorers": scorers,
                     }
+                    _MEMORY_LEAGUE_CACHE[mem_key] = (time.time(), payload)
+                    return payload
                 fallback_reason = "empty_upstream_payload"
             else:
                 fallback_reason = f"upstream_http_{s_resp.status_code}_{m_resp.status_code}"
@@ -217,7 +239,12 @@ def fetch_football_data(
                 exc,
             )
 
-    # 3. Rescue with stale real Supabase cache before falling back to mock data
+    # 4. Rescue with stale real memory or Supabase cache before falling back to mock data
+    if mem_entry:
+        rescued = dict(mem_entry[1])
+        rescued["fallbackReason"] = fallback_reason
+        return rescued
+
     stale_cached = get_league_cache(league_code, season, ignore_ttl=True)
     if stale_cached and stale_cached.get("standings") and stale_cached.get("matches"):
         standings = stale_cached["standings"]
@@ -233,7 +260,7 @@ def fetch_football_data(
             "fallbackReason": fallback_reason,
         }
 
-    # 4. Graceful fallback to deterministic mock generator
+    # 5. Graceful fallback to deterministic mock generator
     fallback_payload = get_mock_football_data(league_code, season)
     fallback_payload["fallbackReason"] = fallback_reason
     return fallback_payload

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { Activity, RefreshCw } from 'lucide-react';
-import { fetchFootballData, fetchWrappedStats } from './lib/api';
+import { fetchFootballData, getCachedFootballData } from './lib/api';
 import { getClubTheme, LEAGUES } from './lib/clubThemes';
 import { computeClubWrapped } from './lib/wrappedEngine';
 import { FootballResponse, LeagueCode, NavTab, WrappedStats } from './types/football';
@@ -16,18 +16,20 @@ import { WrappedStoryModal } from './components/WrappedStoryModal';
 
 export const App: React.FC = () => {
   const [season, setSeason] = useState<number>(2026);
-  const [league, setLeague] = useState<LeagueCode>('BL1');
+  const [league, setLeague] = useState<LeagueCode>('PL');
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [showWrapped, setShowWrapped] = useState<boolean>(false);
 
   const [footballData, setFootballData] = useState<FootballResponse | null>(null);
-  const [wrappedStats, setWrappedStats] = useState<WrappedStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadCompetition = async (targetLeague: LeagueCode, targetSeason: number) => {
-    setLoading(true);
+    const cached = getCachedFootballData(targetLeague, targetSeason);
+    if (!cached) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await fetchFootballData(targetLeague, targetSeason);
@@ -62,38 +64,16 @@ export const App: React.FC = () => {
     root.style.setProperty('--club-glow', theme.glow);
   }, [selectedTeam]);
 
-  // Fetch / compute club wrapped stats
-  useEffect(() => {
-    if (!footballData || !selectedTeam) return;
-    let cancelled = false;
-
-    const immediate = computeClubWrapped(footballData, selectedTeam);
-    setWrappedStats(immediate);
-
-    fetchWrappedStats(league, season, selectedTeam, footballData)
-      .then((res) => {
-        if (!cancelled) setWrappedStats(res);
-      })
-      .catch(() => {
-        // Keep immediate client-side computation
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [footballData, league, season, selectedTeam]);
-
   const teams = useMemo(() => {
     if (!footballData) return [];
     if (footballData.teams.length > 0) return footballData.teams;
     return footballData.standings.map((s) => s.team);
   }, [footballData]);
 
-  const activeWrapped = useMemo(() => {
-    if (wrappedStats) return wrappedStats;
+  const activeWrapped = useMemo<WrappedStats | null>(() => {
     if (footballData && selectedTeam) return computeClubWrapped(footballData, selectedTeam);
     return null;
-  }, [wrappedStats, footballData, selectedTeam]);
+  }, [footballData, selectedTeam]);
 
   return (
     <div className="d-flex flex-column min-vh-100">

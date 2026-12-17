@@ -17,9 +17,31 @@ async function fetchJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+const FOOTBALL_CACHE_TTL_MS = 5 * 60 * 1000;
+const footballCache = new Map<string, { ts: number; data: FootballResponse }>();
+const highlightsCache = new Map<string, HighlightsResponse>();
+
+export function getCachedFootballData(league: LeagueCode, season: number): FootballResponse | null {
+  const key = `${league}:${season}`;
+  const entry = footballCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts > FOOTBALL_CACHE_TTL_MS) {
+    footballCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
 export async function fetchFootballData(league: LeagueCode, season: number): Promise<FootballResponse> {
+  const cached = getCachedFootballData(league, season);
+  if (cached) return cached;
+
   const params = new URLSearchParams({ league, season: String(season) });
-  return fetchJson<FootballResponse>(`/api/football/?${params.toString()}`);
+  const data = await fetchJson<FootballResponse>(`/api/football/?${params.toString()}`);
+  if (data.source === 'live_api' || data.source === 'supabase_cache') {
+    footballCache.set(`${league}:${season}`, { ts: Date.now(), data });
+  }
+  return data;
 }
 
 export async function fetchWrappedStats(
@@ -53,6 +75,14 @@ export async function fetchWrappedStats(
 }
 
 export async function fetchHighlights(teamName: string, season: number): Promise<HighlightsResponse> {
+  const key = `${teamName}:${season}`;
+  const cached = highlightsCache.get(key);
+  if (cached) return cached;
+
   const params = new URLSearchParams({ team: teamName, season: String(season) });
-  return fetchJson<HighlightsResponse>(`/api/highlights/?${params.toString()}`);
+  const data = await fetchJson<HighlightsResponse>(`/api/highlights/?${params.toString()}`);
+  if (data.videos && data.videos.length > 0) {
+    highlightsCache.set(key, data);
+  }
+  return data;
 }

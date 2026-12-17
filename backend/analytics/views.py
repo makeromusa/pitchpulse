@@ -41,20 +41,25 @@ def health_view(request: Request) -> Response:
 @api_view(["GET"])
 def football_view(request: Request) -> Response:
     """Return league teams, standings, matches, and top scorers."""
-    league = request.query_params.get("league", "BL1").strip().upper() or "BL1"
+    league = request.query_params.get("league", "PL").strip().upper() or "PL"
     force_refresh = request.query_params.get("refresh", "").lower() in {"1", "true", "yes"}
     try:
         season = _parse_season(request.query_params.get("season"))
         payload = fetch_football_data(league=league, season=season, force_refresh=force_refresh)
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-    return Response(payload)
+    response = Response(payload)
+    if payload.get("source") in {"live_api", "supabase_cache"} and not force_refresh:
+        response["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    else:
+        response["Cache-Control"] = "no-store"
+    return response
 
 
 @api_view(["GET"])
 def wrapped_view(request: Request) -> Response:
     """Compute server-side TeamWrappedStats for a club and season."""
-    league = request.query_params.get("league", "BL1").strip().upper() or "BL1"
+    league = request.query_params.get("league", "PL").strip().upper() or "PL"
     team = request.query_params.get("team")
     try:
         season = _parse_season(request.query_params.get("season"))
@@ -76,4 +81,7 @@ def highlights_view(request: Request) -> Response:
         payload = fetch_team_highlights(team_name=team, season=season)
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-    return Response(payload)
+    response = Response(payload)
+    if payload.get("source") in {"live_api", "supabase_cache"}:
+        response["Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=7200"
+    return response
